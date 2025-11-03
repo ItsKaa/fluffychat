@@ -153,13 +153,21 @@ class ChatListController extends State<ChatList>
   bool Function(Room) getRoomFilterByActiveFilter(ActiveFilter activeFilter) {
     switch (activeFilter) {
       case ActiveFilter.allChats:
-        return (room) => true;
+        return (room) => room.pushRuleState != sdk.PushRuleState.dontNotify;
       case ActiveFilter.messages:
-        return (room) => !room.isSpace && room.isDirectChat;
+        return (room) =>
+            !room.isSpace &&
+            room.isDirectChat
+            && room.pushRuleState != sdk.PushRuleState.dontNotify;
       case ActiveFilter.groups:
-        return (room) => !room.isSpace && !room.isDirectChat;
+        return (room) =>
+            !room.isSpace &&
+            !room.isDirectChat
+            && room.pushRuleState != sdk.PushRuleState.dontNotify;
       case ActiveFilter.unread:
-        return (room) => room.isUnreadOrInvited;
+        return (room) =>
+            room.isUnreadOrInvited
+            && room.pushRuleState != sdk.PushRuleState.dontNotify;
       case ActiveFilter.spaces:
         return (room) => room.isSpace;
     }
@@ -533,6 +541,23 @@ class ChatListController extends State<ChatList>
               ],
             ),
           ),
+          ...((room.pushRuleState != PushRuleState.mentionsOnly)
+              ? {
+                  const PopupMenuItem(
+                    value: ChatContextAction.muteMentions,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.notifications_off_outlined,
+                        ),
+                        SizedBox(width: 12),
+                        Text("Mute (mentions)"),
+                      ],
+                    ),
+                  ),
+                }
+              : {}),
           PopupMenuItem(
             value: ChatContextAction.markUnread,
             child: Row(
@@ -653,9 +678,15 @@ class ChatListController extends State<ChatList>
           context: context,
           future: () => room.setPushRuleState(
             room.pushRuleState == PushRuleState.notify
-                ? PushRuleState.mentionsOnly
+                ? PushRuleState.dontNotify
                 : PushRuleState.notify,
           ),
+        );
+        return;
+      case ChatContextAction.muteMentions:
+        await showFutureLoadingDialog(
+          context: context,
+          future: () => room.setPushRuleState(PushRuleState.mentionsOnly),
         );
         return;
       case ChatContextAction.block:
@@ -931,6 +962,7 @@ enum ChatContextAction {
   favorite,
   markUnread,
   mute,
+  muteMentions,
   leave,
   addToSpace,
   block,

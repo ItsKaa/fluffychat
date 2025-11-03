@@ -39,14 +39,15 @@ class ChatListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final isMuted = room.pushRuleState != PushRuleState.notify;
+    final isNotNotify = room.pushRuleState != PushRuleState.notify;
+    final isNotMuted = room.pushRuleState != PushRuleState.dontNotify;
     final typingText = room.getLocalizedTypingText(context);
     final lastEvent = room.lastEvent;
     final ownMessage = lastEvent?.senderId == room.client.userID;
     final unread = room.isUnread;
     final directChatMatrixId = room.directChatMatrixID;
     final isDirectChat = directChatMatrixId != null;
-    final unreadBubbleSize = unread || room.hasNewMessages
+    final unreadBubbleSize = (unread || room.hasNewMessages) && isNotMuted
         ? room.notificationCount > 0
             ? 20.0
             : 14.0
@@ -177,13 +178,17 @@ class ChatListItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       softWrap: false,
                       style: TextStyle(
-                        fontWeight: unread || room.hasNewMessages
-                            ? FontWeight.w500
-                            : null,
+                        color: isNotMuted
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.primary.withValues(alpha: 0.4),
+                        fontWeight:
+                            (unread || room.hasNewMessages) && isNotMuted
+                                ? FontWeight.w500
+                                : null,
                       ),
                     ),
                   ),
-                  if (isMuted)
+                  if (isNotNotify)
                     const Padding(
                       padding: EdgeInsets.only(left: 4.0),
                       child: Icon(
@@ -257,7 +262,8 @@ class ChatListItem extends StatelessWidget {
                             ? Text(
                                 typingText,
                                 style: TextStyle(
-                                  color: theme.colorScheme.primary,
+                                  color: theme.colorScheme.primary
+                                      .withValues(alpha: isNotMuted ? 1 : 0.4),
                                 ),
                                 maxLines: 1,
                                 softWrap: false,
@@ -308,9 +314,12 @@ class ChatListItem extends StatelessWidget {
                                   maxLines: room.notificationCount >= 1 ? 2 : 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: unread || room.hasNewMessages
-                                        ? theme.colorScheme.onSurface
-                                        : theme.colorScheme.outline,
+                                    color: !isNotMuted
+                                        ? theme.colorScheme.primary
+                                            .withValues(alpha: 0.4)
+                                        : (unread || room.hasNewMessages
+                                            ? theme.colorScheme.onSurface
+                                            : theme.colorScheme.outline),
                                     decoration: room.lastEvent?.redacted == true
                                         ? TextDecoration.lineThrough
                                         : null,

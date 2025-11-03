@@ -25,7 +25,10 @@ class UnreadRoomsBadge extends StatelessWidget {
         .client
         .rooms
         .where(filter)
-        .where((r) => (r.isUnread || r.membership == Membership.invite))
+        .where((r) =>
+            (r.isUnread || r.membership == Membership.invite)
+                && r.pushRuleState != PushRuleState.dontNotify,
+            )
         .length;
     return b.Badge(
       badgeStyle: b.BadgeStyle(
