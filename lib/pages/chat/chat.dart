@@ -584,12 +584,36 @@ class ChatController extends State<ChatPageWithRoom>
     });
   }
 
+  Future<List<XFile>> selectFilesFromImagePicker(
+    BuildContext context, {
+    FileSelectorType type = FileSelectorType.any,
+  }) async {
+    final picker = ImagePicker();
+    if (type == FileSelectorType.videos) {
+      final file = await picker.pickVideo(source: ImageSource.gallery);
+      if (file != null) {
+        return [file];
+      }
+    } else if (type == FileSelectorType.images) {
+      return await picker.pickMultiImage();
+    } else {
+      return picker.pickMultipleMedia();
+    }
+    return [];
+  }
+
   void sendFileAction({FileSelectorType type = FileSelectorType.any}) async {
-    final files = await selectFiles(
-      context,
-      allowMultiple: true,
-      type: type,
-    );
+    List<XFile> files;
+    if (Platform.isAndroid &&
+        (type == FileSelectorType.videos || type == FileSelectorType.images)) {
+      files = await selectFilesFromImagePicker(context, type: type);
+    } else {
+      files = await selectFiles(
+        context,
+        allowMultiple: true,
+        type: type,
+      );
+    }
     if (files.isEmpty) return;
     await showAdaptiveDialog(
       context: context,
